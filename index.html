@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><title>Bot Takip</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{color-scheme:light;--bg:#eef3f1;--kart:#fff;--yazi:#12302b}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0e1c19;--kart:#162a26;--yazi:#e3efeb}}
+body{margin:0 auto;max-width:520px;padding:16px;background:var(--bg);color:var(--yazi);font:16px/1.45 system-ui,sans-serif}
+#toplam{font-size:40px;font-weight:700}
+div.s{background:var(--kart);border-radius:8px;padding:10px;margin:6px 0;overflow-wrap:anywhere}
+</style></head><body>
+<h1>Bot Takip (sanal para)</h1>
+<div id="toplam">Yükleniyor…</div>
+<h2>Açık pozisyonlar</h2><div id="poz"></div>
+<h2>Son kayıtlar</h2><div id="log"></div>
+<script>
+const kullanici=location.hostname.split(".")[0],depo=location.pathname.split("/")[1];
+const kok=`https://raw.githubusercontent.com/${kullanici}/${depo}/main/`;
+const $=i=>document.getElementById(i);
+const ekle=(y,t)=>{const x=document.createElement("div");x.className="s";x.textContent=t;$(y).append(x)};
+async function al(ad){const c=await fetch(kok+ad+"?t="+Date.now(),{cache:"no-store"});if(!c.ok)throw Error(ad);return c.text()}
+async function yenile(){
+ try{
+  const d=JSON.parse(await al("durum.json")),log=await al("bot.log");
+  const poz=Object.entries(d.poz);
+  const t=d.nakit+poz.reduce((a,[,p])=>a+p.adet*p.son_tl,0);
+  $("toplam").textContent=t.toLocaleString("tr-TR",{maximumFractionDigits:2})+" TL";
+  $("poz").textContent=$("log").textContent="";
+  for(const[s,p]of poz)ekle("poz",`${s}: %${((p.son_tl/p.giris_tl-1)*100).toFixed(2)}`);
+  if(!poz.length)ekle("poz","Henüz pozisyon yok.");
+  log.trim().split("\n").slice(-30).reverse().forEach(x=>ekle("log",x));
+ }catch(e){$("toplam").textContent="Veri yok. Botun en az bir kez çalıştığını ve deponun public olduğunu kontrol et."}
+}
+yenile();setInterval(yenile,60000);
+</script></body></html>
